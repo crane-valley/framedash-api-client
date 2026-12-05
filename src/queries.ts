@@ -123,9 +123,25 @@ export interface ContentListOpts {
 	type?: string;
 }
 
-export function buildContentPath(opts: ContentListOpts = {}): string {
-	if (opts.type) {
-		return `/api/v1/content?${new URLSearchParams({ type: opts.type })}`;
-	}
-	return "/api/v1/content";
+export interface ContentPageOpts extends ContentListOpts {
+	limit?: number;
+	offset?: number;
+}
+
+export function buildContentPath(opts: ContentPageOpts = {}): string {
+	const qs = contentQuery(opts);
+	return qs ? `/api/v1/content?${qs}` : "/api/v1/content";
+}
+
+export function buildProjectContentPath(opts: ContentPageOpts = {}): string {
+	const qs = contentQuery(opts);
+	return qs ? `content?${qs}` : "content";
+}
+
+function contentQuery(opts: ContentPageOpts): string {
+	const params = new URLSearchParams();
+	if (opts.type) params.set("type", opts.type);
+	if (opts.limit !== undefined) params.set("limit", String(opts.limit));
+	if (opts.offset !== undefined) params.set("offset", String(opts.offset));
+	return params.toString();
 }

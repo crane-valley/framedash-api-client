@@ -1,5 +1,6 @@
 import { isIPv4 } from "node:net";
 
+export * from "./content.js";
 export * from "./performance-runs.js";
 export * from "./queries.js";
 
@@ -117,7 +118,11 @@ function assertNoControlChar(value: string, kind: "apiKey" | "accessToken"): voi
 }
 
 type ParsedJson = { ok: true; value: unknown } | { ok: false; error: ApiError };
-type ParsedApiResponse<T> = { ok: true; data: T } | { ok: false; error: ApiError };
+export type ApiSuccessEnvelope<T = unknown> = { success: true; data: T; [key: string]: unknown };
+
+type ParsedApiResponse<T> =
+	| { ok: true; envelope: ApiSuccessEnvelope<T> }
+	| { ok: false; error: ApiError };
 
 function createRequestHeaders(
 	credential: ApiClientCredential,
@@ -212,7 +217,7 @@ async function parseApiResponse<T>(response: Response): Promise<ParsedApiRespons
 	const responseError = getApiResponseError(response, parsedJson.value);
 	if (responseError) return { ok: false, error: responseError };
 
-	return { ok: true, data: (parsedJson.value as { data: T }).data };
+	return { ok: true, envelope: parsedJson.value as ApiSuccessEnvelope<T> };
 }
 
 export class ApiClient {
@@ -248,6 +253,10 @@ export class ApiClient {
 
 	async get<T = unknown>(path: string): Promise<T> {
 		return this.request<T>("GET", path);
+	}
+
+	async getEnvelope<T = unknown>(path: string): Promise<ApiSuccessEnvelope<T>> {
+		return this.requestEnvelope<T>("GET", path);
 	}
 
 	async post<T = unknown>(path: string, body?: unknown): Promise<T> {
@@ -291,6 +300,14 @@ export class ApiClient {
 	}
 
 	private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
+		return (await this.requestEnvelope<T>(method, path, body)).data;
+	}
+
+	private async requestEnvelope<T>(
+		method: string,
+		path: string,
+		body?: unknown,
+	): Promise<ApiSuccessEnvelope<T>> {
 		const url = `${this.baseUrl}${path}`;
 		const headers = createRequestHeaders(this.credential, path, this.projectId, body !== undefined);
 		const timeoutMs =
@@ -307,7 +324,7 @@ export class ApiClient {
 		});
 		const parsed = await parseApiResponse<T>(response);
 		if (!parsed.ok) this.fail(parsed.error);
-		return parsed.data;
+		return parsed.envelope;
 	}
 }
 
