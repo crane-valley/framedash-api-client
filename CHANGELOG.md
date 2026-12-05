@@ -6,6 +6,15 @@ follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-05
+
+### Added
+
+- `fetchContentPage` and `fetchProjectContentPage` read one page of the content
+  list with optional `type`, `limit`, and `offset` and return `{ data, hasMore }`
+  from the server's `has_more` field; `ApiClient.getEnvelope` returns the full
+  success envelope.
+
 ## [0.2.1] - 2026-11-14
 
 ### Fixed
