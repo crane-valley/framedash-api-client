@@ -246,7 +246,9 @@ export class ApiClient {
 			assertNoControlChar(accessToken as string, "accessToken");
 			this.credential = { accessToken: accessToken as string };
 		}
-		this.baseUrl = options.baseUrl.replace(/\/+$/, "");
+		let baseEnd = options.baseUrl.length;
+		while (baseEnd > 0 && options.baseUrl[baseEnd - 1] === "/") baseEnd--;
+		this.baseUrl = options.baseUrl.slice(0, baseEnd);
 		this.projectId = options.projectId;
 		this.onError = options.onError;
 	}

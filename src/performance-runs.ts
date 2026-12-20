@@ -1,4 +1,8 @@
 export const PERFORMANCE_RUN_METHOD = "unity-update-stopwatch-v1";
+export const PERFORMANCE_RUN_METHODS = Object.freeze([
+	PERFORMANCE_RUN_METHOD,
+	"ue5-subsystem-tick-v1",
+] as const);
 export const PERFORMANCE_RUN_MIN_SAMPLES = 1000;
 export const PERFORMANCE_RUN_MAX_SAMPLES = 1_000_000;
 export const PERFORMANCE_RUN_ROW_LIMIT = 16;
@@ -80,6 +84,10 @@ export function performanceHistogramBounds(index: number): MillisecondInterval {
 	return [lower + (index % 16) * width, lower + ((index % 16) + 1) * width];
 }
 
+function supportedMethod(value: unknown): boolean {
+	return PERFORMANCE_RUN_METHODS.some((method) => method === value);
+}
+
 function metadata(row: PerformanceRunEvent): PerformanceRunMetadata | undefined {
 	const a = row.attributes;
 	const fields = {
@@ -100,7 +108,7 @@ function metadata(row: PerformanceRunEvent): PerformanceRunMetadata | undefined 
 	const targetFrames = decimal(a["pr.target"]);
 	if (
 		a["pr.v"] !== "1" ||
-		fields.method !== PERFORMANCE_RUN_METHOD ||
+		!supportedMethod(fields.method) ||
 		!Object.values(fields).every(label) ||
 		!integer(warmupFrames, 60_000) ||
 		!integer(targetFrames) ||
@@ -364,8 +372,10 @@ export function comparePerformanceRuns(
 	const runs = [baseline, candidate, ...(repeat ? [repeat] : [])];
 	if (new Set(runs.map((r) => r.runId)).size !== runs.length) reasons.push("run_ids_must_differ");
 	for (const [i, run] of runs.entries()) {
+		const role = ["baseline", "candidate", "repeat"][i];
 		if (run.status !== "complete" || !run.metadata || !run.quantiles)
-			reasons.push(`${["baseline", "candidate", "repeat"][i]}_not_complete`);
+			reasons.push(`${role}_not_complete`);
+		else if (!supportedMethod(run.metadata.method)) reasons.push(`${role}_unsupported_method`);
 		if (i > 0)
 			reasons.push(...conditionMismatches(baseline, run, i === 1 ? "candidate" : "repeat"));
 	}

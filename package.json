@@ -1,6 +1,6 @@
 {
 	"name": "@framedash/api-client",
-	"version": "0.2.2",
+	"version": "0.2.3",
 	"description": "TypeScript client for the Framedash game telemetry REST API (queries, heatmaps, perf regressions, alerts)",
 	"keywords": [
 		"framedash",
@@ -35,9 +35,9 @@
 	},
 	"devDependencies": {
 		"@types/node": "^22.0.0",
-		"@vitest/coverage-v8": "^3.2.6",
+		"@vitest/coverage-v8": "4.1.12",
 		"typescript": "^5.7.0",
-		"vitest": "^3.2.6"
+		"vitest": "4.1.12"
 	},
 	"repository": {
 		"type": "git",

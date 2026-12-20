@@ -6,6 +6,17 @@ follows [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-20
+
+### Added
+
+- Performance run summaries and comparisons now support UE5 subsystem Tick
+  captures. All runs in a comparison must use the same supported method.
+
+### Fixed
+
+- Strip trailing slashes from the API base URL in linear time.
+
 ## [0.2.2] - 2026-12-05
 
 ### Added
