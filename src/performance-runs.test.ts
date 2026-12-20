@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	comparePerformanceRuns,
 	isPerformanceRunId,
+	PERFORMANCE_RUN_METHOD,
 	type PerformanceRunEvent,
 	readPerformanceRun,
 } from "./performance-runs.js";
@@ -276,5 +277,58 @@ describe("performance run evidence", () => {
 				readPerformanceRun(repeatId, changed),
 			).status,
 		).toBe("inconclusive");
+	});
+});
+
+describe("capture methods", () => {
+	const ue = "ue5-subsystem-tick-v1";
+	const repeatId = "c3333333-3333-4333-8333-333333333333";
+
+	function capture(id: string, method: string) {
+		const rows = events(id);
+		for (const row of rows) row.attributes["pr.method"] = method;
+		return readPerformanceRun(id, rows);
+	}
+
+	it("keeps the original Unity constant and accepts matching UE5 runs", () => {
+		expect(PERFORMANCE_RUN_METHOD).toBe("unity-update-stopwatch-v1");
+		const result = comparePerformanceRuns(
+			capture(BASE, ue),
+			capture(CANDIDATE, ue),
+			capture(repeatId, ue),
+		);
+		expect(result.status).toBe("comparable");
+		expect(result.repeatVariation?.p99).toEqual([-1, 1]);
+	});
+
+	it("refuses mixed candidate and repeat methods even with identical labels", () => {
+		const result = comparePerformanceRuns(
+			capture(BASE, ue),
+			capture(CANDIDATE, PERFORMANCE_RUN_METHOD),
+			capture(repeatId, PERFORMANCE_RUN_METHOD),
+		);
+		expect(result.reasons).toEqual([
+			"candidate_condition_mismatch:method",
+			"repeat_condition_mismatch:method",
+		]);
+		expect(result.quantiles).toBeUndefined();
+		expect(result.repeatVariation).toBeUndefined();
+	});
+
+	it("refuses different start and end methods", () => {
+		const rows = events();
+		rows[0].attributes["pr.method"] = ue;
+		expect(readPerformanceRun(BASE, rows).reasons).toEqual(["metadata_changed_during_run"]);
+	});
+
+	it("refuses even two identical unknown methods on preconstructed evidence", () => {
+		const baseline = capture(BASE, PERFORMANCE_RUN_METHOD);
+		const candidate = capture(CANDIDATE, PERFORMANCE_RUN_METHOD);
+		for (const run of [baseline, candidate]) {
+			if (!run.metadata) throw new Error("Missing fixture metadata");
+			run.metadata.method = "ue5-subsystem-tick-v2";
+		}
+		expect(comparePerformanceRuns(baseline, candidate).status).toBe("inconclusive");
+		expect(capture(BASE, "ue5-subsystem-tick-v2").status).toBe("invalid");
 	});
 });
